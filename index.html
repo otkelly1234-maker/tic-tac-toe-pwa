@@ -24,9 +24,22 @@
   <div class="app-shell">
     <header class="top-bar">
       <div class="brand">
-        <h1 class="app-title">Tic-Tac-Toe</h1>
+        <h1 id="app-title" class="app-title" title="Tic-Tac-Toe">Tic-Tac-Toe</h1>
       </div>
       <div class="top-actions">
+        <button
+          id="admin-btn"
+          class="icon-btn admin-btn"
+          type="button"
+          hidden
+          aria-label="Open admin cheats"
+          title="Admin cheats"
+        >
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+          </svg>
+          <span>Admin</span>
+        </button>
         <button
           id="install-btn"
           class="icon-btn install-btn"
@@ -81,13 +94,24 @@
 
     <main class="game-main">
       <section class="controls-bar" aria-label="Game settings">
-        <div class="segmented" role="group" aria-label="Game mode">
-          <button id="mode-ai-btn" class="seg-btn is-active" type="button" data-mode="ai" aria-pressed="true">
-            vs AI
+        <div class="segmented" role="group" aria-label="Game variant">
+          <button id="variant-classic-btn" class="seg-btn is-active" type="button" data-variant="classic" aria-pressed="true">
+            Classic 3×3
           </button>
-          <button id="mode-pvp-btn" class="seg-btn" type="button" data-mode="pvp" aria-pressed="false">
-            2 Players
+          <button id="variant-super-btn" class="seg-btn" type="button" data-variant="super" aria-pressed="false">
+            Super 9×9
           </button>
+        </div>
+
+        <div class="controls-row">
+          <div class="segmented segmented-compact" role="group" aria-label="Game mode">
+            <button id="mode-ai-btn" class="seg-btn is-active" type="button" data-mode="ai" aria-pressed="true">
+              vs AI
+            </button>
+            <button id="mode-pvp-btn" class="seg-btn" type="button" data-mode="pvp" aria-pressed="false">
+              2 Players
+            </button>
+          </div>
         </div>
 
         <div id="difficulty-group" class="segmented segmented-compact" role="group" aria-label="AI difficulty">
@@ -128,7 +152,7 @@
         <span id="status-text">Your turn (X)</span>
       </div>
 
-      <section class="board-stage" aria-label="Game board">
+      <section id="classic-board-stage" class="board-stage" aria-label="Classic game board">
         <div id="board" class="board" role="grid" aria-label="Tic-Tac-Toe 3 by 3 board">
           <button class="cell" type="button" data-index="0" role="gridcell" aria-label="Row 1, Column 1, empty"></button>
           <button class="cell" type="button" data-index="1" role="gridcell" aria-label="Row 1, Column 2, empty"></button>
@@ -145,6 +169,13 @@
         </svg>
       </section>
 
+      <section id="super-board-stage" class="board-stage super-board-stage" hidden aria-label="Super Tic-Tac-Toe game board">
+        <div id="super-board" class="super-board" role="grid" aria-label="Super Tic-Tac-Toe 9 by 9 board"></div>
+        <svg id="super-win-line-svg" class="win-line-svg super-win-line-svg" viewBox="0 0 300 300" aria-hidden="true">
+          <line id="super-win-line" class="win-line" x1="0" y1="0" x2="0" y2="0" />
+        </svg>
+      </section>
+
       <section class="action-row" aria-label="Round controls">
         <button id="new-round-btn" class="primary-btn" type="button">
           New Round
@@ -155,6 +186,79 @@
       </section>
     </main>
   </div>
+
+  <dialog id="admin-dialog" class="admin-dialog" closedby="any" aria-labelledby="admin-title">
+    <div class="admin-sheet">
+      <div class="admin-header">
+        <h1 id="admin-title" class="admin-title">Admin Cheats</h1>
+        <form method="dialog">
+          <button id="admin-close-btn" class="icon-btn" value="close" aria-label="Close admin cheats" autofocus>
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <line x1="18" y1="6" x2="6" y2="18"/>
+              <line x1="6" y1="6" x2="18" y2="18"/>
+            </svg>
+          </button>
+        </form>
+      </div>
+
+      <div class="admin-list">
+        <label class="admin-toggle-row" for="cheat-blunder">
+          <span class="admin-toggle-info">
+            <span class="admin-item-title">AI Blunder Mode</span>
+            <span class="admin-item-desc">Force AI to make the worst possible moves</span>
+          </span>
+          <input id="cheat-blunder" class="admin-checkbox" type="checkbox">
+        </label>
+
+        <label class="admin-toggle-row" for="cheat-overwrite">
+          <span class="admin-toggle-info">
+            <span class="admin-item-title">Steal / Overwrite Cells</span>
+            <span class="admin-item-desc">Tap any taken cell to flip or clear it</span>
+          </span>
+          <input id="cheat-overwrite" class="admin-checkbox" type="checkbox">
+        </label>
+
+        <div class="admin-actions-grid">
+          <button id="cheat-win-btn" class="admin-action-btn" type="button">Instant Win</button>
+          <button id="cheat-undo-btn" class="admin-action-btn" type="button">Undo Move</button>
+        </div>
+
+        <div class="admin-score-editor">
+          <div class="admin-item-title">Edit Scores</div>
+          <div class="admin-score-rows">
+            <div class="admin-score-row">
+              <span id="admin-score-label-x">You (X)</span>
+              <div class="admin-stepper">
+                <button class="stepper-btn" type="button" data-score-target="X" data-score-delta="-1" aria-label="Decrease X score">-</button>
+                <span id="admin-score-val-x" class="stepper-val">0</span>
+                <button class="stepper-btn" type="button" data-score-target="X" data-score-delta="1" aria-label="Increase X score">+</button>
+              </div>
+            </div>
+            <div class="admin-score-row">
+              <span>Draws</span>
+              <div class="admin-stepper">
+                <button class="stepper-btn" type="button" data-score-target="D" data-score-delta="-1" aria-label="Decrease Draws">-</button>
+                <span id="admin-score-val-d" class="stepper-val">0</span>
+                <button class="stepper-btn" type="button" data-score-target="D" data-score-delta="1" aria-label="Increase Draws">+</button>
+              </div>
+            </div>
+            <div class="admin-score-row">
+              <span id="admin-score-label-o">AI (O)</span>
+              <div class="admin-stepper">
+                <button class="stepper-btn" type="button" data-score-target="O" data-score-delta="-1" aria-label="Decrease O score">-</button>
+                <span id="admin-score-val-o" class="stepper-val">0</span>
+                <button class="stepper-btn" type="button" data-score-target="O" data-score-delta="1" aria-label="Increase O score">+</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <button id="cheat-lock-btn" class="ghost-btn admin-lock-btn" type="button">
+          Disable &amp; Lock Admin
+        </button>
+      </div>
+    </div>
+  </dialog>
 
   <script src="./app.js" defer></script>
 </body>

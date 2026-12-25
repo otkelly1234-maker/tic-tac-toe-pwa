@@ -1,4 +1,4 @@
-const CACHE_NAME = 'ttt-pwa-v1';
+const CACHE_NAME = 'ttt-pwa-v3';
 const ASSETS = [
   './',
   './index.html',
