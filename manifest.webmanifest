@@ -1,7 +1,7 @@
 {
   "name": "Tic-Tac-Toe",
   "short_name": "Tic-Tac-Toe",
-  "description": "Fast, tactile Tic-Tac-Toe with unbeatable AI and local 2-player mode.",
+  "description": "Fast, tactile Tic-Tac-Toe PWA featuring Classic 3×3, Infinity 3×3, and Super 9×9 modes with unbeatable AI and local 2-player play.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
@@ -33,6 +33,47 @@
       "sizes": "any",
       "type": "image/svg+xml",
       "purpose": "any"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Super 9×9",
+      "short_name": "Super 9×9",
+      "description": "Play Ultimate 9×9 Tic-Tac-Toe",
+      "url": "./?variant=super",
+      "icons": [
+        {
+          "src": "./icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "Infinity 3×3",
+      "short_name": "Infinity",
+      "description": "Play 3-piece decay Infinity Tic-Tac-Toe",
+      "url": "./?variant=infinity",
+      "icons": [
+        {
+          "src": "./icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "Classic 3×3",
+      "short_name": "Classic",
+      "description": "Play Classic 3×3 Tic-Tac-Toe",
+      "url": "./?variant=classic",
+      "icons": [
+        {
+          "src": "./icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
     }
   ]
 }

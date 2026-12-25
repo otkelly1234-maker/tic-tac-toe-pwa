@@ -9,7 +9,7 @@
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <meta name="description" content="Fast, tactile Tic-Tac-Toe PWA with unbeatable AI and local 2-player mode.">
+  <meta name="description" content="Fast, tactile Tic-Tac-Toe PWA with Classic 3×3, Infinity 3×3, Super 9×9, smart AI, and local 2-player mode.">
   <title>Tic-Tac-Toe</title>
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" type="image/svg+xml" href="./icon.svg">
@@ -21,6 +21,8 @@
   <link rel="stylesheet" href="./styles.css">
 </head>
 <body>
+  <canvas id="fx-canvas" class="fx-canvas" aria-hidden="true"></canvas>
+
   <div class="app-shell">
     <header class="top-bar">
       <div class="brand">
@@ -54,6 +56,19 @@
             <path d="M5 21h14"/>
           </svg>
           <span class="install-label">Install</span>
+        </button>
+        <button
+          id="help-btn"
+          class="icon-btn"
+          type="button"
+          aria-label="How to play"
+          title="How to play"
+        >
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="10"/>
+            <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/>
+            <line x1="12" y1="17" x2="12.01" y2="17"/>
+          </svg>
         </button>
         <button
           id="sound-btn"
@@ -94,9 +109,12 @@
 
     <main class="game-main">
       <section class="controls-bar" aria-label="Game settings">
-        <div class="segmented" role="group" aria-label="Game variant">
+        <div class="segmented variant-segmented" role="group" aria-label="Game variant">
           <button id="variant-classic-btn" class="seg-btn is-active" type="button" data-variant="classic" aria-pressed="true">
             Classic 3×3
+          </button>
+          <button id="variant-infinity-btn" class="seg-btn" type="button" data-variant="infinity" aria-pressed="false">
+            Infinity 3×3
           </button>
           <button id="variant-super-btn" class="seg-btn" type="button" data-variant="super" aria-pressed="false">
             Super 9×9
@@ -148,11 +166,14 @@
         </div>
       </section>
 
-      <div id="status-banner" class="status-banner" role="status" aria-live="polite">
-        <span id="status-text">Your turn (X)</span>
+      <div class="status-row">
+        <div id="status-banner" class="status-banner" role="status" aria-live="polite">
+          <span id="status-text">Your turn (X)</span>
+        </div>
+        <span id="streak-badge" class="streak-badge" hidden aria-live="polite"></span>
       </div>
 
-      <section id="classic-board-stage" class="board-stage" aria-label="Classic game board">
+      <section id="classic-board-stage" class="board-stage" data-variant="classic" aria-label="3 by 3 game board">
         <div id="board" class="board" role="grid" aria-label="Tic-Tac-Toe 3 by 3 board">
           <button class="cell" type="button" data-index="0" role="gridcell" aria-label="Row 1, Column 1, empty"></button>
           <button class="cell" type="button" data-index="1" role="gridcell" aria-label="Row 1, Column 2, empty"></button>
@@ -260,6 +281,42 @@
     </div>
   </dialog>
 
+  <dialog id="help-dialog" class="help-dialog" closedby="any" aria-labelledby="help-title">
+    <div class="help-sheet">
+      <div class="help-header">
+        <h1 id="help-title" class="help-title">How to Play</h1>
+        <form method="dialog">
+          <button id="help-close-btn" class="icon-btn" value="close" aria-label="Close how to play" autofocus>
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <line x1="18" y1="6" x2="6" y2="18"/>
+              <line x1="6" y1="6" x2="18" y2="18"/>
+            </svg>
+          </button>
+        </form>
+      </div>
+      <div class="help-cards">
+        <section class="help-card">
+          <h2 class="help-card-title">Classic 3×3</h2>
+          <p class="help-card-desc">Take turns placing X and O. Line up 3 in a row horizontally, vertically, or diagonally to win.</p>
+        </section>
+        <section class="help-card">
+          <h2 class="help-card-title">Infinity 3×3</h2>
+          <p class="help-card-desc">Each player can hold at most 3 marks on the board. On your 4th move, your pulsing oldest mark vanishes—so draws are impossible.</p>
+        </section>
+        <section class="help-card">
+          <h2 class="help-card-title">Super 9×9</h2>
+          <p class="help-card-desc">The cell you play routes your opponent to that matching mini-board. Win 3 mini-boards in a row to claim the match. If sent to a finished board, play anywhere.</p>
+        </section>
+      </div>
+    </div>
+  </dialog>
+
+  <div id="update-toast" class="update-toast" hidden role="status">
+    <span>Update ready</span>
+    <button id="update-reload-btn" class="update-reload-btn" type="button">Reload</button>
+  </div>
+
+  <script src="./fx.js" defer></script>
   <script src="./app.js" defer></script>
 </body>
 </html>
