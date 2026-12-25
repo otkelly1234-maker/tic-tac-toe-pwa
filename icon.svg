@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <rect width="512" height="512" rx="112" fill="#0B0D10"/>
+  <g stroke="#262C36" stroke-width="14" stroke-linecap="round">
+    <line x1="196" y1="96" x2="196" y2="416"/>
+    <line x1="316" y1="96" x2="316" y2="416"/>
+    <line x1="96" y1="196" x2="416" y2="196"/>
+    <line x1="96" y1="316" x2="416" y2="316"/>
+  </g>
+  <!-- X in top-left -->
+  <g stroke="#FF6369" stroke-width="22" stroke-linecap="round">
+    <line x1="112" y1="112" x2="164" y2="164"/>
+    <line x1="164" y1="112" x2="112" y2="164"/>
+  </g>
+  <!-- X in center -->
+  <g stroke="#FF6369" stroke-width="22" stroke-linecap="round">
+    <line x1="230" y1="230" x2="282" y2="282"/>
+    <line x1="282" y1="230" x2="230" y2="282"/>
+  </g>
+  <!-- O in top-right -->
+  <circle cx="374" cy="138" r="28" fill="none" stroke="#2DD4BF" stroke-width="22"/>
+  <!-- O in bottom-left -->
+  <circle cx="138" cy="374" r="28" fill="none" stroke="#2DD4BF" stroke-width="22"/>
+  <!-- X in bottom-right -->
+  <g stroke="#FF6369" stroke-width="22" stroke-linecap="round">
+    <line x1="348" y1="348" x2="400" y2="400"/>
+    <line x1="400" y1="348" x2="348" y2="400"/>
+  </g>
+</svg>

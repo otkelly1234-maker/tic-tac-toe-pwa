@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#F6F7F9" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#0B0D10" media="(prefers-color-scheme: dark)">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="description" content="Fast, tactile Tic-Tac-Toe PWA with unbeatable AI and local 2-player mode.">
+  <title>Tic-Tac-Toe</title>
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" type="image/svg+xml" href="./icon.svg">
+  <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
+  <link rel="apple-touch-icon" href="./icon-192.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <div class="app-shell">
+    <header class="top-bar">
+      <div class="brand">
+        <h1 class="app-title">Tic-Tac-Toe</h1>
+      </div>
+      <div class="top-actions">
+        <button
+          id="install-btn"
+          class="icon-btn install-btn"
+          type="button"
+          hidden
+          aria-label="Install app on home screen"
+          title="Install app"
+        >
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 3v12"/>
+            <path d="m7 10 5 5 5-5"/>
+            <path d="M5 21h14"/>
+          </svg>
+          <span class="install-label">Install</span>
+        </button>
+        <button
+          id="sound-btn"
+          class="icon-btn"
+          type="button"
+          aria-pressed="true"
+          aria-label="Mute sound effects"
+          title="Toggle sound"
+        >
+          <svg class="icon-sound-on" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
+            <path d="M15.54 8.46a5 5 0 0 1 0 7.07"/>
+            <path d="M19.07 4.93a10 10 0 0 1 0 14.14"/>
+          </svg>
+          <svg class="icon-sound-off" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" hidden>
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
+            <line x1="22" y1="9" x2="16" y2="15"/>
+            <line x1="16" y1="9" x2="22" y2="15"/>
+          </svg>
+        </button>
+        <button
+          id="theme-btn"
+          class="icon-btn"
+          type="button"
+          aria-label="Switch color theme"
+          title="Switch theme"
+        >
+          <svg class="icon-sun" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="4"/>
+            <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>
+          </svg>
+          <svg class="icon-moon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" hidden>
+            <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <main class="game-main">
+      <section class="controls-bar" aria-label="Game settings">
+        <div class="segmented" role="group" aria-label="Game mode">
+          <button id="mode-ai-btn" class="seg-btn is-active" type="button" data-mode="ai" aria-pressed="true">
+            vs AI
+          </button>
+          <button id="mode-pvp-btn" class="seg-btn" type="button" data-mode="pvp" aria-pressed="false">
+            2 Players
+          </button>
+        </div>
+
+        <div id="difficulty-group" class="segmented segmented-compact" role="group" aria-label="AI difficulty">
+          <button id="diff-casual-btn" class="seg-btn" type="button" data-diff="casual" aria-pressed="false">
+            Casual
+          </button>
+          <button id="diff-smart-btn" class="seg-btn is-active" type="button" data-diff="smart" aria-pressed="true">
+            Smart
+          </button>
+          <button id="diff-unbeatable-btn" class="seg-btn" type="button" data-diff="unbeatable" aria-pressed="false">
+            Unbeatable
+          </button>
+        </div>
+      </section>
+
+      <section class="scoreboard" aria-label="Scoreboard">
+        <div id="score-card-x" class="score-tile score-x is-turn">
+          <span class="score-label">
+            <span class="mark-tag mark-x" aria-hidden="true">X</span>
+            <span id="label-x">You</span>
+          </span>
+          <span id="score-x" class="score-value">0</span>
+        </div>
+        <div class="score-tile score-draw">
+          <span class="score-label">Draws</span>
+          <span id="score-draw" class="score-value">0</span>
+        </div>
+        <div id="score-card-o" class="score-tile score-o">
+          <span class="score-label">
+            <span class="mark-tag mark-o" aria-hidden="true">O</span>
+            <span id="label-o">AI</span>
+          </span>
+          <span id="score-o" class="score-value">0</span>
+        </div>
+      </section>
+
+      <div id="status-banner" class="status-banner" role="status" aria-live="polite">
+        <span id="status-text">Your turn (X)</span>
+      </div>
+
+      <section class="board-stage" aria-label="Game board">
+        <div id="board" class="board" role="grid" aria-label="Tic-Tac-Toe 3 by 3 board">
+          <button class="cell" type="button" data-index="0" role="gridcell" aria-label="Row 1, Column 1, empty"></button>
+          <button class="cell" type="button" data-index="1" role="gridcell" aria-label="Row 1, Column 2, empty"></button>
+          <button class="cell" type="button" data-index="2" role="gridcell" aria-label="Row 1, Column 3, empty"></button>
+          <button class="cell" type="button" data-index="3" role="gridcell" aria-label="Row 2, Column 1, empty"></button>
+          <button class="cell" type="button" data-index="4" role="gridcell" aria-label="Row 2, Column 2, empty"></button>
+          <button class="cell" type="button" data-index="5" role="gridcell" aria-label="Row 2, Column 3, empty"></button>
+          <button class="cell" type="button" data-index="6" role="gridcell" aria-label="Row 3, Column 1, empty"></button>
+          <button class="cell" type="button" data-index="7" role="gridcell" aria-label="Row 3, Column 2, empty"></button>
+          <button class="cell" type="button" data-index="8" role="gridcell" aria-label="Row 3, Column 3, empty"></button>
+        </div>
+        <svg id="win-line-svg" class="win-line-svg" viewBox="0 0 300 300" aria-hidden="true">
+          <line id="win-line" class="win-line" x1="0" y1="0" x2="0" y2="0" />
+        </svg>
+      </section>
+
+      <section class="action-row" aria-label="Round controls">
+        <button id="new-round-btn" class="primary-btn" type="button">
+          New Round
+        </button>
+        <button id="reset-scores-btn" class="ghost-btn" type="button">
+          Reset Scores
+        </button>
+      </section>
+    </main>
+  </div>
+
+  <script src="./app.js" defer></script>
+</body>
+</html>
