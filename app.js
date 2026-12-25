@@ -24,7 +24,12 @@
     [266, 34, 34, 266]
   ];
 
-  const VALID_VARIANTS = ['classic', 'infinity', 'super'];
+  const VALID_VARIANTS = ['classic', 'infinity', 'super', 'duper'];
+  const SECTOR_NAMES = [
+    'Top-Left', 'Top', 'Top-Right',
+    'Left', 'Center', 'Right',
+    'Bottom-Left', 'Bottom', 'Bottom-Right'
+  ];
   const CELL_ORDER_3X3 = [4, 0, 2, 6, 8, 1, 3, 5, 7];
   const MINI_WEIGHTS = [1.2, 1.0, 1.2, 1.0, 1.45, 1.0, 1.2, 1.0, 1.2];
   const CELL_BONUS = [3, 1, 3, 1, 7, 1, 3, 1, 3];
@@ -37,7 +42,8 @@
     return {
       classic: { ai: { X: 0, O: 0, D: 0 }, pvp: { X: 0, O: 0, D: 0 } },
       infinity: { ai: { X: 0, O: 0, D: 0 }, pvp: { X: 0, O: 0, D: 0 } },
-      super: { ai: { X: 0, O: 0, D: 0 }, pvp: { X: 0, O: 0, D: 0 } }
+      super: { ai: { X: 0, O: 0, D: 0 }, pvp: { X: 0, O: 0, D: 0 } },
+      duper: { ai: { X: 0, O: 0, D: 0 }, pvp: { X: 0, O: 0, D: 0 } }
     };
   }
 
@@ -45,12 +51,13 @@
     return {
       classic: { ai: { owner: null, count: 0 }, pvp: { owner: null, count: 0 } },
       infinity: { ai: { owner: null, count: 0 }, pvp: { owner: null, count: 0 } },
-      super: { ai: { owner: null, count: 0 }, pvp: { owner: null, count: 0 } }
+      super: { ai: { owner: null, count: 0 }, pvp: { owner: null, count: 0 } },
+      duper: { ai: { owner: null, count: 0 }, pvp: { owner: null, count: 0 } }
     };
   }
 
   const state = {
-    variant: 'classic', // 'classic' | 'infinity' | 'super'
+    variant: 'classic', // 'classic' | 'infinity' | 'super' | 'duper'
     mode: 'ai', // 'ai' | 'pvp'
     difficulty: 'smart', // 'casual' | 'smart' | 'unbeatable'
     startingPlayer: 'X',
@@ -75,6 +82,18 @@
     activeMiniBoard: null, // null = free choice, or 0..8
     lastSuperMove: null, // null | { b, c }
     superHistory: [],
+    // Super Duper 27x27 (9 Sectors x 9 Mini-boards x 9 Cells = 729 cells)
+    duperBoards: Array.from({ length: 9 }, () =>
+      Array.from({ length: 9 }, () => Array(9).fill(null))
+    ),
+    duperSectorMacro: Array.from({ length: 9 }, () => Array(9).fill(null)),
+    duperMega: Array(9).fill(null),
+    duperActiveSector: null, // null = any open sector, or 0..8
+    duperActiveMini: null, // null = any open mini-board, or 0..8
+    duperViewSector: 4, // currently inspected sector (0..8)
+    duperViewMode: 'sector', // 'sector' | 'overview'
+    duperLastMove: null, // null | { s, m, c }
+    duperHistory: [],
     // Scores & Win Streaks
     scores: createEmptyScores(),
     streaks: createEmptyStreaks(),
@@ -93,8 +112,18 @@
   const classicBoardStage = document.getElementById('classic-board-stage');
   const superBoardStage = document.getElementById('super-board-stage');
   const superBoardEl = document.getElementById('super-board');
+  const duperHud = document.getElementById('duper-hud');
+  const duperMinimapEl = document.getElementById('duper-minimap');
+  const duperCrumbTitle = document.getElementById('duper-crumb-title');
+  const duperCrumbSub = document.getElementById('duper-crumb-sub');
+  const duperZoomBtn = document.getElementById('duper-zoom-btn');
+  const duperBoardStage = document.getElementById('duper-board-stage');
+  const duperSectorBoardEl = document.getElementById('duper-sector-board');
+  const duperOverviewEl = document.getElementById('duper-overview');
   const winLine = document.getElementById('win-line');
   const superWinLine = document.getElementById('super-win-line');
+  const duperSectorWinLine = document.getElementById('duper-sector-win-line');
+  const duperMegaWinLine = document.getElementById('duper-mega-win-line');
   const statusBanner = document.getElementById('status-banner');
   const statusText = document.getElementById('status-text');
   const streakBadge = document.getElementById('streak-badge');
@@ -137,6 +166,14 @@
   const superMiniEls = [];
   const superCellEls = Array.from({ length: 9 }, () => []);
   const superOverlayEls = [];
+
+  const duperMinimapCells = [];
+  const duperMiniEls = [];
+  const duperCellEls = Array.from({ length: 9 }, () => []);
+  const duperOverlayEls = [];
+  const duperOverviewSectorEls = [];
+  const duperOverviewMiniEls = Array.from({ length: 9 }, () => []);
+  const duperOverviewOverlayEls = [];
 
   const colorSchemeMedia = window.matchMedia('(prefers-color-scheme: dark)');
 
@@ -189,7 +226,7 @@
       }
 
       if (saved.scores && typeof saved.scores === 'object') {
-        if (saved.scores.classic || saved.scores.infinity || saved.scores.super) {
+        if (saved.scores.classic || saved.scores.infinity || saved.scores.super || saved.scores.duper) {
           for (const v of VALID_VARIANTS) {
             if (saved.scores[v]) {
               state.scores[v].ai = sanitizeScoreEntry(saved.scores[v].ai);
@@ -590,6 +627,8 @@
     classicBoardStage.hidden = !is3x3Variant();
     classicBoardStage.dataset.variant = state.variant;
     superBoardStage.hidden = state.variant !== 'super';
+    duperHud.hidden = state.variant !== 'duper';
+    duperBoardStage.hidden = state.variant !== 'duper';
 
     adminScoreLabelX.textContent = state.mode === 'ai' ? 'You (X)' : 'Player 1 (X)';
     adminScoreLabelO.textContent = state.mode === 'ai' ? 'AI (O)' : 'Player 2 (O)';
@@ -611,8 +650,10 @@
           cell.disabled = !state.cheats.overwrite && state.board[idx] !== null;
         }
       });
-    } else {
+    } else if (state.variant === 'super') {
       renderSuperBoard();
+    } else {
+      renderDuperBoard();
     }
   }
 
@@ -634,17 +675,27 @@
       return;
     }
 
-    const freeNote =
-      state.variant === 'super' && state.activeMiniBoard === null ? ' · Any board' : '';
+    let routeNote = '';
+    if (state.variant === 'super' && state.activeMiniBoard === null) {
+      routeNote = ' · Any board';
+    } else if (state.variant === 'duper') {
+      if (state.duperActiveSector === null) {
+        routeNote = ' · Any Sector';
+      } else if (state.duperActiveMini === null) {
+        routeNote = ` · S${state.duperActiveSector + 1} Any`;
+      } else {
+        routeNote = ` · S${state.duperActiveSector + 1}→B${state.duperActiveMini + 1}`;
+      }
+    }
 
     if (state.currentPlayer === 'X') {
       scoreCardX.classList.add('is-turn');
       statusText.textContent =
-        (state.mode === 'ai' ? 'Your turn (X)' : 'Player 1 turn (X)') + freeNote;
+        (state.mode === 'ai' ? 'Your turn (X)' : 'Player 1 turn (X)') + routeNote;
     } else {
       scoreCardO.classList.add('is-turn');
       statusText.textContent =
-        state.mode === 'ai' ? 'AI is thinking…' : `Player 2 turn (O)${freeNote}`;
+        state.mode === 'ai' ? 'AI is thinking…' : `Player 2 turn (O)${routeNote}`;
     }
   }
 
@@ -664,6 +715,8 @@
   function hideWinLines() {
     winLine.classList.remove('is-visible', 'is-x', 'is-o');
     superWinLine.classList.remove('is-visible', 'is-x', 'is-o');
+    duperSectorWinLine.classList.remove('is-visible', 'is-x', 'is-o');
+    duperMegaWinLine.classList.remove('is-visible', 'is-x', 'is-o');
   }
 
   function renderClassicBoard({ forceResetMarks = false } = {}) {
@@ -837,10 +890,16 @@
         });
         showWinLine(winLine, result.comboIndex, result.winner);
       }
-    } else {
+    } else if (state.variant === 'super') {
       renderSuperBoard();
       if (result.winner !== 'D') {
         showWinLine(superWinLine, result.comboIndex, result.winner);
+      }
+    } else {
+      state.duperViewMode = 'overview';
+      renderDuperBoard();
+      if (result.winner !== 'D') {
+        showWinLine(duperMegaWinLine, result.comboIndex, result.winner);
       }
     }
 
@@ -1690,6 +1749,628 @@
     return searchBestSuperAIMove(36);
   }
 
+  // --- Super Duper 27x27 (3-Level Fractal Tic-Tac-Toe, 729 Cells) ---
+  function buildDuperBoardDOM() {
+    if (duperMinimapCells.length > 0) return;
+
+    // 1. 3x3 Interactive Sector Minimap in HUD
+    for (let s = 0; s < 9; s++) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'minimap-cell';
+      btn.dataset.sector = String(s);
+      btn.setAttribute('aria-label', `Jump to Sector ${s + 1} (${SECTOR_NAMES[s]})`);
+      btn.addEventListener('click', () => {
+        if (state.variant !== 'duper') return;
+        state.duperViewSector = s;
+        state.duperViewMode = 'sector';
+        fxPlayTap();
+        renderDuperBoard();
+      });
+      duperMinimapCells.push(btn);
+      duperMinimapEl.appendChild(btn);
+    }
+
+    // 2. Zoomed Sector 9x9 Board
+    for (let m = 0; m < 9; m++) {
+      const mini = document.createElement('div');
+      mini.className = 'mini-board';
+      mini.dataset.mini = String(m);
+      mini.setAttribute('role', 'group');
+      mini.setAttribute('aria-label', `Mini-board ${m + 1}`);
+
+      for (let c = 0; c < 9; c++) {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'mini-cell';
+        btn.dataset.mini = String(m);
+        btn.dataset.cell = String(c);
+        btn.addEventListener('click', () => {
+          if (state.variant !== 'duper' || state.aiThinking || state.gameOver) return;
+          if (state.duperViewMode !== 'sector') return;
+          makeDuperMove(state.duperViewSector, m, c, state.currentPlayer);
+        });
+        mini.appendChild(btn);
+        duperCellEls[m].push(btn);
+      }
+
+      const overlay = document.createElement('div');
+      overlay.className = 'mini-overlay';
+      overlay.hidden = true;
+      mini.appendChild(overlay);
+
+      duperMiniEls.push(mini);
+      duperOverlayEls.push(overlay);
+      duperSectorBoardEl.appendChild(mini);
+    }
+
+    // 3. Zoomed-Out Galaxy 3x3 Sectors Overview
+    for (let s = 0; s < 9; s++) {
+      const sectorBtn = document.createElement('button');
+      sectorBtn.type = 'button';
+      sectorBtn.className = 'overview-sector';
+      sectorBtn.dataset.sector = String(s);
+      sectorBtn.setAttribute('aria-label', `Inspect Sector ${s + 1} (${SECTOR_NAMES[s]})`);
+
+      const miniGrid = document.createElement('span');
+      miniGrid.className = 'overview-mini-grid';
+      miniGrid.setAttribute('aria-hidden', 'true');
+
+      for (let m = 0; m < 9; m++) {
+        const dot = document.createElement('span');
+        dot.className = 'overview-mini';
+        miniGrid.appendChild(dot);
+        duperOverviewMiniEls[s].push(dot);
+      }
+
+      const overlay = document.createElement('span');
+      overlay.className = 'mini-overlay overview-overlay';
+      overlay.hidden = true;
+
+      sectorBtn.append(miniGrid, overlay);
+      sectorBtn.addEventListener('click', () => {
+        if (state.variant !== 'duper') return;
+        state.duperViewSector = s;
+        state.duperViewMode = 'sector';
+        fxPlayTap();
+        renderDuperBoard();
+      });
+
+      duperOverviewSectorEls.push(sectorBtn);
+      duperOverviewOverlayEls.push(overlay);
+      duperOverviewEl.appendChild(sectorBtn);
+    }
+  }
+
+  function renderDuperBoard() {
+    buildDuperBoardDOM();
+    const s = state.duperViewSector;
+    const isOverview = state.duperViewMode === 'overview';
+    const turnO = state.currentPlayer === 'O';
+
+    // Update Minimap
+    for (let i = 0; i < 9; i++) {
+      const cell = duperMinimapCells[i];
+      const megaVal = state.duperMega[i];
+      const isTarget =
+        !state.gameOver &&
+        megaVal === null &&
+        (state.duperActiveSector === null || state.duperActiveSector === i);
+
+      cell.classList.remove(
+        'is-won-x',
+        'is-won-o',
+        'is-won-d',
+        'is-target',
+        'is-turn-o',
+        'is-viewing',
+        'is-last'
+      );
+      if (megaVal === 'X') cell.classList.add('is-won-x');
+      else if (megaVal === 'O') cell.classList.add('is-won-o');
+      else if (megaVal === 'D') cell.classList.add('is-won-d');
+      if (isTarget) {
+        cell.classList.add('is-target');
+        if (turnO) cell.classList.add('is-turn-o');
+      }
+      if (!isOverview && i === s) cell.classList.add('is-viewing');
+      if (state.duperLastMove && state.duperLastMove.s === i) cell.classList.add('is-last');
+      cell.textContent = megaVal === 'D' ? '=' : megaVal || '';
+    }
+
+    // Update HUD Breadcrumbs & Zoom Toggle
+    duperZoomBtn.textContent = isOverview ? `Sector ${s + 1}` : 'Galaxy';
+    duperZoomBtn.setAttribute('aria-pressed', String(isOverview));
+
+    if (isOverview) {
+      duperCrumbTitle.textContent = 'Galaxy · 27×27';
+      if (state.gameOver) {
+        duperCrumbSub.textContent = 'Match complete · Tap any Sector to inspect';
+      } else if (state.duperActiveSector === null) {
+        duperCrumbSub.textContent = 'Tap any glowing Sector to play';
+      } else {
+        duperCrumbSub.textContent = `Target: Sector ${state.duperActiveSector + 1} (${SECTOR_NAMES[state.duperActiveSector]})`;
+      }
+    } else {
+      duperCrumbTitle.textContent = `Sector ${s + 1} · ${SECTOR_NAMES[s]}`;
+      const sectorStatus = state.duperMega[s];
+      if (sectorStatus) {
+        duperCrumbSub.textContent =
+          sectorStatus === 'D' ? 'Sector drawn' : `Claimed by ${sectorStatus}`;
+      } else if (!state.gameOver && state.duperActiveSector !== null && state.duperActiveSector !== s && !state.cheats.overwrite) {
+        duperCrumbSub.textContent = `Locked · Go to Sector ${state.duperActiveSector + 1}`;
+      } else if (state.duperActiveMini !== null && !state.cheats.overwrite) {
+        duperCrumbSub.textContent = `Play Board ${state.duperActiveMini + 1} (${SECTOR_NAMES[state.duperActiveMini]})`;
+      } else {
+        duperCrumbSub.textContent = 'Play any open mini-board';
+      }
+    }
+
+    duperSectorBoardEl.hidden = isOverview;
+    duperOverviewEl.hidden = !isOverview;
+
+    // Reset win lines before selectively displaying
+    duperSectorWinLine.classList.remove('is-visible', 'is-x', 'is-o');
+    duperMegaWinLine.classList.remove('is-visible', 'is-x', 'is-o');
+
+    if (isOverview) {
+      for (let sec = 0; sec < 9; sec++) {
+        const secEl = duperOverviewSectorEls[sec];
+        const overlayEl = duperOverviewOverlayEls[sec];
+        const megaVal = state.duperMega[sec];
+        const isPlayableSector =
+          !state.gameOver &&
+          (state.cheats.overwrite ||
+            (megaVal === null && (state.duperActiveSector === null || state.duperActiveSector === sec)));
+
+        secEl.classList.remove(
+          'is-active-target',
+          'is-turn-o',
+          'is-inactive',
+          'is-won-x',
+          'is-won-o',
+          'is-won-d',
+          'is-last-sector'
+        );
+        if (megaVal === 'X') secEl.classList.add('is-won-x');
+        else if (megaVal === 'O') secEl.classList.add('is-won-o');
+        else if (megaVal === 'D') secEl.classList.add('is-won-d');
+
+        if (!state.gameOver) {
+          if (isPlayableSector && megaVal === null) {
+            secEl.classList.add('is-active-target');
+            if (turnO) secEl.classList.add('is-turn-o');
+          } else if (!isPlayableSector) {
+            secEl.classList.add('is-inactive');
+          }
+        }
+        if (state.duperLastMove && state.duperLastMove.s === sec) {
+          secEl.classList.add('is-last-sector');
+        }
+
+        for (let m = 0; m < 9; m++) {
+          const dot = duperOverviewMiniEls[sec][m];
+          const mv = state.duperSectorMacro[sec][m];
+          dot.className = 'overview-mini';
+          if (mv === 'X') dot.classList.add('is-x');
+          else if (mv === 'O') dot.classList.add('is-o');
+          else if (mv === 'D') dot.classList.add('is-d');
+          else if (
+            !state.gameOver &&
+            isPlayableSector &&
+            (state.duperActiveMini === null || state.duperActiveMini === m)
+          ) {
+            dot.classList.add('is-open-target');
+          }
+        }
+
+        const nextOverlayKey = megaVal || '';
+        if (overlayEl.dataset.mark !== nextOverlayKey) {
+          overlayEl.dataset.mark = nextOverlayKey;
+          overlayEl.innerHTML = '';
+          if (megaVal === 'D') {
+            const span = document.createElement('span');
+            span.className = 'mini-overlay-draw';
+            span.textContent = '=';
+            overlayEl.appendChild(span);
+          } else if (megaVal) {
+            overlayEl.appendChild(createMarkSVG(megaVal));
+          }
+        }
+        overlayEl.hidden = !megaVal;
+      }
+
+      if (state.gameOver) {
+        const megaRes = checkWinner(state.duperMega, true);
+        if (megaRes && megaRes.winner !== 'D') {
+          showWinLine(duperMegaWinLine, megaRes.comboIndex, megaRes.winner);
+        }
+      }
+      return;
+    }
+
+    // Render Zoomed Sector s (9x9)
+    const sectorPlayable =
+      !state.gameOver &&
+      (state.cheats.overwrite ||
+        (state.duperMega[s] === null &&
+          (state.duperActiveSector === null || state.duperActiveSector === s)));
+
+    for (let m = 0; m < 9; m++) {
+      const miniEl = duperMiniEls[m];
+      const overlayEl = duperOverlayEls[m];
+      const miniVal = state.duperSectorMacro[s][m];
+      const isPlayableMini =
+        sectorPlayable &&
+        (state.cheats.overwrite ||
+          (miniVal === null && (state.duperActiveMini === null || state.duperActiveMini === m)));
+
+      miniEl.classList.remove(
+        'is-active-target',
+        'is-turn-o',
+        'is-inactive',
+        'is-won-x',
+        'is-won-o',
+        'is-won-d'
+      );
+
+      if (miniVal === 'X') miniEl.classList.add('is-won-x');
+      else if (miniVal === 'O') miniEl.classList.add('is-won-o');
+      else if (miniVal === 'D') miniEl.classList.add('is-won-d');
+
+      if (!state.gameOver) {
+        if (isPlayableMini && miniVal === null) {
+          miniEl.classList.add('is-active-target');
+          if (turnO) miniEl.classList.add('is-turn-o');
+        } else if (!isPlayableMini) {
+          miniEl.classList.add('is-inactive');
+        }
+      }
+
+      const nextOverlayKey = miniVal || '';
+      if (overlayEl.dataset.mark !== nextOverlayKey) {
+        overlayEl.dataset.mark = nextOverlayKey;
+        overlayEl.innerHTML = '';
+        if (miniVal === 'D') {
+          const span = document.createElement('span');
+          span.className = 'mini-overlay-draw';
+          span.textContent = '=';
+          overlayEl.appendChild(span);
+        } else if (miniVal) {
+          overlayEl.appendChild(createMarkSVG(miniVal));
+        }
+      }
+      overlayEl.hidden = !miniVal;
+
+      for (let c = 0; c < 9; c++) {
+        const val = state.duperBoards[s][m][c];
+        const cellBtn = duperCellEls[m][c];
+        const currentMark = cellBtn.dataset.mark || '';
+        const nextMark = val || '';
+        if (currentMark !== nextMark) {
+          cellBtn.innerHTML = '';
+          if (val) cellBtn.appendChild(createMarkSVG(val));
+          cellBtn.dataset.mark = nextMark;
+        }
+        const isLast = Boolean(
+          state.duperLastMove &&
+            state.duperLastMove.s === s &&
+            state.duperLastMove.m === m &&
+            state.duperLastMove.c === c
+        );
+        cellBtn.classList.toggle('is-last-move', isLast);
+        cellBtn.disabled =
+          state.gameOver || !isPlayableMini || (!state.cheats.overwrite && val !== null);
+        cellBtn.setAttribute(
+          'aria-label',
+          `Sector ${s + 1}, Board ${m + 1}, Cell ${c + 1}, ${val ? `marked ${val}` : 'empty'}`
+        );
+      }
+    }
+
+    // Show Sector win line if this Sector is claimed
+    const secWin = checkWinOnly(state.duperSectorMacro[s]);
+    if (secWin) {
+      showWinLine(duperSectorWinLine, secWin.comboIndex, secWin.winner);
+    }
+  }
+
+  function getLegalDuperMoves(
+    boards = state.duperBoards,
+    sectorMacro = state.duperSectorMacro,
+    mega = state.duperMega,
+    activeSector = state.duperActiveSector,
+    activeMini = state.duperActiveMini
+  ) {
+    const moves = [];
+    const allowedSectors =
+      activeSector !== null && mega[activeSector] === null
+        ? [activeSector]
+        : [0, 1, 2, 3, 4, 5, 6, 7, 8].filter((s) => mega[s] === null);
+
+    for (const s of allowedSectors) {
+      const allowedMinis =
+        activeSector !== null && activeMini !== null && sectorMacro[s][activeMini] === null
+          ? [activeMini]
+          : [0, 1, 2, 3, 4, 5, 6, 7, 8].filter((m) => sectorMacro[s][m] === null);
+
+      for (const m of allowedMinis) {
+        const mini = boards[s][m];
+        for (let c = 0; c < 9; c++) {
+          if (mini[c] === null) moves.push({ s, m, c });
+        }
+      }
+    }
+    return moves;
+  }
+
+  function makeDuperMove(s, m, c, player) {
+    if (state.gameOver) return false;
+    const existing = state.duperBoards[s][m][c];
+
+    if (!state.cheats.overwrite) {
+      if (state.duperMega[s] !== null) return false;
+      if (state.duperActiveSector !== null && state.duperActiveSector !== s) return false;
+      if (state.duperSectorMacro[s][m] !== null) return false;
+      if (
+        state.duperActiveSector !== null &&
+        state.duperActiveMini !== null &&
+        state.duperActiveMini !== m
+      ) {
+        return false;
+      }
+      if (existing !== null) return false;
+    }
+
+    state.duperHistory.push({
+      boards: state.duperBoards.map((sec) => sec.map((mini) => mini.slice())),
+      sectorMacro: state.duperSectorMacro.map((sec) => sec.slice()),
+      mega: state.duperMega.slice(),
+      activeSector: state.duperActiveSector,
+      activeMini: state.duperActiveMini,
+      viewSector: state.duperViewSector,
+      viewMode: state.duperViewMode,
+      lastMove: state.duperLastMove ? { ...state.duperLastMove } : null,
+      currentPlayer: state.currentPlayer
+    });
+
+    const prevMiniVal = state.duperSectorMacro[s][m];
+    const prevSectorVal = state.duperMega[s];
+    const nextMark = existing === player ? null : player;
+    state.duperBoards[s][m][c] = nextMark;
+    state.duperLastMove = nextMark ? { s, m, c } : null;
+
+    const nextMiniVal = evalMiniStatus(state.duperBoards[s][m]);
+    state.duperSectorMacro[s][m] = nextMiniVal;
+
+    const nextSectorVal = evalMiniStatus(state.duperSectorMacro[s]);
+    state.duperMega[s] = nextSectorVal;
+
+    if (nextMark) {
+      const sparkTarget =
+        state.duperViewMode === 'sector' && state.duperViewSector === s
+          ? duperCellEls[m]?.[c]
+          : duperMinimapCells[s];
+      fxPlayMove(player, sparkTarget);
+    } else {
+      fxPlayVanish();
+    }
+
+    if (nextMiniVal === player && prevMiniVal !== player) {
+      fxPlayMiniWin(player, duperMiniEls[m]);
+    }
+    if (nextSectorVal === player && prevSectorVal !== player) {
+      fxPlayMiniWin(player, duperBoardStage);
+    }
+
+    const megaRes = checkWinner(state.duperMega, true);
+    if (megaRes) {
+      finishGame(megaRes);
+      return true;
+    }
+
+    // Fractal routing: playing in (s, m, c) routes next player to Sector m, Mini-board c
+    if (state.duperMega[m] !== null) {
+      state.duperActiveSector = null;
+      state.duperActiveMini = null;
+    } else {
+      state.duperActiveSector = m;
+      state.duperActiveMini = state.duperSectorMacro[m][c] === null ? c : null;
+    }
+
+    const nextPlayer = player === 'X' ? 'O' : 'X';
+    state.currentPlayer = nextPlayer;
+
+    // Smart camera: auto-focus active target sector; pop Galaxy overview if human gets Free Sector Choice
+    if (state.duperActiveSector !== null) {
+      state.duperViewSector = state.duperActiveSector;
+      state.duperViewMode = 'sector';
+    } else if (state.mode === 'pvp' || nextPlayer === 'X') {
+      state.duperViewMode = 'overview';
+    }
+
+    renderDuperBoard();
+    updateStatusUI();
+
+    if (state.mode === 'ai' && state.currentPlayer === 'O') {
+      triggerAIMove();
+    }
+    return true;
+  }
+
+  function scoreDuperMove(s, m, c, player = 'O') {
+    const opp = player === 'X' ? 'O' : 'X';
+    const mini = state.duperBoards[s][m];
+    const secMacro = state.duperSectorMacro[s];
+    const mega = state.duperMega;
+
+    let score = CELL_BONUS[c] + CELL_BONUS[m] * 0.8 + CELL_BONUS[s] * 0.5;
+
+    // Simulate mini placement
+    const origCell = mini[c];
+    mini[c] = player;
+    const miniWon = checkWinOnly(mini)?.winner === player;
+    const miniDrawn = !miniWon && mini.every((v) => v !== null);
+    mini[c] = origCell;
+
+    // Blocking opponent mini win
+    if (findWinningMove(mini, opp) === c) {
+      score += 95;
+      // Extra urgency if opponent winning this mini would win the Sector
+      const origMini = secMacro[m];
+      secMacro[m] = opp;
+      if (checkWinOnly(secMacro)?.winner === opp) score += 900;
+      secMacro[m] = origMini;
+    }
+
+    let nextSecStatus = mega[s];
+    if (miniWon) {
+      score += 170 * MINI_WEIGHTS[m];
+      const origMini = secMacro[m];
+      secMacro[m] = player;
+      const secWon = checkWinOnly(secMacro)?.winner === player;
+
+      if (secWon) {
+        nextSecStatus = player;
+        score += 1600 * MINI_WEIGHTS[s];
+        const origMega = mega[s];
+        mega[s] = player;
+        if (checkWinOnly(mega)?.winner === player) score += 100000;
+        // Mega 2-in-a-row threat bonus
+        for (const [a, b, d] of WIN_COMBOS) {
+          const vals = [mega[a], mega[b], mega[d]];
+          if (vals.filter((v) => v === player).length === 2 && vals.filter((v) => v === null).length === 1) {
+            score += 420;
+          }
+        }
+        mega[s] = origMega;
+      } else {
+        // Sector 2-in-a-row threat bonus
+        for (const [a, b, d] of WIN_COMBOS) {
+          const vals = [secMacro[a], secMacro[b], secMacro[d]];
+          if (vals.filter((v) => v === player).length === 2 && vals.filter((v) => v === null).length === 1) {
+            score += 65;
+          }
+        }
+      }
+      secMacro[m] = origMini;
+    } else if (miniDrawn) {
+      score += 8;
+    }
+
+    // Routing evaluation: opponent goes to Sector m, Mini c
+    const destSecClosed = (m === s ? nextSecStatus : mega[m]) !== null;
+    if (destSecClosed) {
+      score -= 85; // giving opponent Free Sector Choice
+    } else {
+      const destMiniStatus = m === s && c === m ? (miniWon ? player : miniDrawn ? 'D' : null) : state.duperSectorMacro[m][c];
+      if (destMiniStatus !== null) {
+        score -= 35; // giving opponent Free Mini Choice inside Sector m
+      } else {
+        const destMini = state.duperBoards[m][c];
+        if (findWinningMove(destMini, opp) !== -1) {
+          score -= 75;
+          // Huge penalty if that mini lets opponent claim Sector m
+          const origDestMini = state.duperSectorMacro[m][c];
+          state.duperSectorMacro[m][c] = opp;
+          if (checkWinOnly(state.duperSectorMacro[m])?.winner === opp) {
+            score -= 520;
+          }
+          state.duperSectorMacro[m][c] = origDestMini;
+        }
+      }
+    }
+
+    return score;
+  }
+
+  function chooseBestDuperAIMove() {
+    const moves = getLegalDuperMoves();
+    if (moves.length === 0) return null;
+
+    if (state.cheats.aiBlunder) {
+      let worst = moves[0];
+      let worstScore = Infinity;
+      for (const mv of moves) {
+        const sc = scoreDuperMove(mv.s, mv.m, mv.c, 'O') + Math.random() * 4;
+        if (sc < worstScore) {
+          worstScore = sc;
+          worst = mv;
+        }
+      }
+      return worst;
+    }
+
+    if (state.difficulty === 'casual') {
+      if (Math.random() < 0.28) {
+        for (const mv of moves) {
+          if (findWinningMove(state.duperBoards[mv.s][mv.m], 'O') === mv.c) return mv;
+        }
+      }
+      return moves[Math.floor(Math.random() * moves.length)];
+    }
+
+    const scored = moves.map((mv) => ({
+      mv,
+      score: scoreDuperMove(mv.s, mv.m, mv.c, 'O') + Math.random() * 5
+    }));
+    scored.sort((a, b) => b.score - a.score);
+
+    if (state.difficulty === 'smart' || scored[0].score >= 90000) {
+      return scored[0].mv;
+    }
+
+    // Unbeatable: 2-ply tactical reply check on top candidates within ~32ms budget
+    const deadline = performance.now() + 32;
+    const candidates = scored.slice(0, Math.min(12, scored.length));
+    let bestMove = candidates[0].mv;
+    let bestNet = -Infinity;
+
+    for (const item of candidates) {
+      if (performance.now() > deadline) break;
+      const { s, m, c } = item.mv;
+      const prevCell = state.duperBoards[s][m][c];
+      const prevMini = state.duperSectorMacro[s][m];
+      const prevMega = state.duperMega[s];
+
+      state.duperBoards[s][m][c] = 'O';
+      state.duperSectorMacro[s][m] = evalMiniStatus(state.duperBoards[s][m]);
+      state.duperMega[s] = evalMiniStatus(state.duperSectorMacro[s]);
+
+      let oppBest = 0;
+      if (checkWinOnly(state.duperMega)?.winner !== 'O') {
+        const nextSec = state.duperMega[m] === null ? m : null;
+        const nextMini = nextSec !== null && state.duperSectorMacro[m][c] === null ? c : null;
+        const oppMoves = getLegalDuperMoves(
+          state.duperBoards,
+          state.duperSectorMacro,
+          state.duperMega,
+          nextSec,
+          nextMini
+        );
+        // Sample up to 24 replies if free sector choice to stay ultra-fast
+        const step = oppMoves.length > 24 ? Math.ceil(oppMoves.length / 24) : 1;
+        for (let i = 0; i < oppMoves.length; i += step) {
+          const om = oppMoves[i];
+          const os = scoreDuperMove(om.s, om.m, om.c, 'X');
+          if (os > oppBest) oppBest = os;
+        }
+      }
+
+      state.duperBoards[s][m][c] = prevCell;
+      state.duperSectorMacro[s][m] = prevMini;
+      state.duperMega[s] = prevMega;
+
+      const net = item.score - oppBest * 0.72;
+      if (net > bestNet) {
+        bestNet = net;
+        bestMove = item.mv;
+      }
+    }
+
+    return bestMove;
+  }
+
   function triggerAIMove() {
     state.aiThinking = true;
     clearTimeout(aiTimerId);
@@ -1702,11 +2383,14 @@
       } else if (state.variant === 'infinity') {
         const move = chooseBestInfinityAIMove();
         if (move !== -1) makeMove(move, 'O');
-      } else {
+      } else if (state.variant === 'super') {
         const move = chooseBestSuperAIMove();
         if (move) makeSuperMove(move.b, move.c, 'O');
+      } else {
+        const move = chooseBestDuperAIMove();
+        if (move) makeDuperMove(move.s, move.m, move.c, 'O');
       }
-    }, state.variant === 'super' ? 280 : 260);
+    }, state.variant === 'duper' ? 300 : state.variant === 'super' ? 280 : 260);
   }
 
   function startNewRound({ alternateStarter = true } = {}) {
@@ -1730,13 +2414,26 @@
       state.lastMoveIndex = null;
       state.history = [];
       renderClassicBoard({ forceResetMarks: true });
-    } else {
+    } else if (state.variant === 'super') {
       state.superBoards = Array.from({ length: 9 }, () => Array(9).fill(null));
       state.superMacro = Array(9).fill(null);
       state.activeMiniBoard = null;
       state.lastSuperMove = null;
       state.superHistory = [];
       renderSuperBoard();
+    } else {
+      state.duperBoards = Array.from({ length: 9 }, () =>
+        Array.from({ length: 9 }, () => Array(9).fill(null))
+      );
+      state.duperSectorMacro = Array.from({ length: 9 }, () => Array(9).fill(null));
+      state.duperMega = Array(9).fill(null);
+      state.duperActiveSector = null;
+      state.duperActiveMini = null;
+      state.duperViewSector = 4;
+      state.duperViewMode = 'sector';
+      state.duperLastMove = null;
+      state.duperHistory = [];
+      renderDuperBoard();
     }
 
     updateStatusUI();
@@ -1754,7 +2451,11 @@
     const winner = state.mode === 'ai' ? 'X' : state.currentPlayer;
     const opponent = winner === 'X' ? 'O' : 'X';
 
-    const targetBoard = is3x3Variant() ? state.board : state.superMacro;
+    const targetBoard = is3x3Variant()
+      ? state.board
+      : state.variant === 'super'
+        ? state.superMacro
+        : state.duperMega;
     let bestCombo = WIN_COMBOS[0];
     let bestComboIdx = 0;
     let bestScore = -999;
@@ -1782,7 +2483,6 @@
       });
 
       if (state.variant === 'infinity') {
-        // Keep Infinity invariant: winner holds exactly the 3 winning marks
         for (let i = 0; i < 9; i++) {
           if (state.board[i] === winner && !bestCombo.includes(i)) {
             state.board[i] = null;
@@ -1801,7 +2501,7 @@
         });
       }
       state.lastMoveIndex = bestCombo[2];
-    } else {
+    } else if (state.variant === 'super') {
       state.superHistory.push({
         boards: state.superBoards.map((arr) => arr.slice()),
         macro: state.superMacro.slice(),
@@ -1812,6 +2512,22 @@
       bestCombo.forEach((b) => {
         state.superMacro[b] = winner;
         state.superBoards[b] = state.superBoards[b].map((v) => v || winner);
+      });
+    } else {
+      state.duperHistory.push({
+        boards: state.duperBoards.map((sec) => sec.map((mini) => mini.slice())),
+        sectorMacro: state.duperSectorMacro.map((sec) => sec.slice()),
+        mega: state.duperMega.slice(),
+        activeSector: state.duperActiveSector,
+        activeMini: state.duperActiveMini,
+        viewSector: state.duperViewSector,
+        viewMode: state.duperViewMode,
+        lastMove: state.duperLastMove ? { ...state.duperLastMove } : null,
+        currentPlayer: state.currentPlayer
+      });
+      bestCombo.forEach((s) => {
+        state.duperMega[s] = winner;
+        state.duperSectorMacro[s] = state.duperSectorMacro[s].map((v) => v || winner);
       });
     }
 
@@ -1859,7 +2575,7 @@
       hideWinLines();
       renderClassicBoard();
       updateStatusUI();
-    } else {
+    } else if (state.variant === 'super') {
       if (state.superHistory.length === 0) return;
       if (state.gameOver) {
         const prev = checkWinner(state.superMacro, true);
@@ -1876,6 +2592,28 @@
       state.currentPlayer = snap.currentPlayer;
       hideWinLines();
       renderSuperBoard();
+      updateStatusUI();
+    } else {
+      if (state.duperHistory.length === 0) return;
+      if (state.gameOver) {
+        const prev = checkWinner(state.duperMega, true);
+        revertCompletedGameMeta(prev?.winner || null);
+      }
+      let snap = state.duperHistory.pop();
+      if (state.mode === 'ai' && snap.currentPlayer === 'O' && state.duperHistory.length > 0) {
+        snap = state.duperHistory.pop();
+      }
+      state.duperBoards = snap.boards;
+      state.duperSectorMacro = snap.sectorMacro;
+      state.duperMega = snap.mega;
+      state.duperActiveSector = snap.activeSector;
+      state.duperActiveMini = snap.activeMini;
+      state.duperViewSector = snap.viewSector;
+      state.duperViewMode = snap.viewMode;
+      state.duperLastMove = snap.lastMove ?? null;
+      state.currentPlayer = snap.currentPlayer;
+      hideWinLines();
+      renderDuperBoard();
       updateStatusUI();
     }
     fxPlayTap();
@@ -2065,6 +2803,15 @@
     renderScoresAndLabels();
     startNewRound({ alternateStarter: false });
   });
+
+  if (duperZoomBtn) {
+    duperZoomBtn.addEventListener('click', () => {
+      if (state.variant !== 'duper') return;
+      state.duperViewMode = state.duperViewMode === 'overview' ? 'sector' : 'overview';
+      fxPlayTap();
+      renderDuperBoard();
+    });
+  }
 
   soundBtn.addEventListener('click', () => {
     state.soundEnabled = !state.soundEnabled;

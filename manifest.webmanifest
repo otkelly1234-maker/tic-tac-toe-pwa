@@ -37,6 +37,19 @@
   ],
   "shortcuts": [
     {
+      "name": "Super Duper 27×27",
+      "short_name": "Duper 27×27",
+      "description": "Play 3-level Fractal 27×27 Super Duper Tic-Tac-Toe",
+      "url": "./?variant=duper",
+      "icons": [
+        {
+          "src": "./icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
       "name": "Super 9×9",
       "short_name": "Super 9×9",
       "description": "Play Ultimate 9×9 Tic-Tac-Toe",

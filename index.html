@@ -111,13 +111,16 @@
       <section class="controls-bar" aria-label="Game settings">
         <div class="segmented variant-segmented" role="group" aria-label="Game variant">
           <button id="variant-classic-btn" class="seg-btn is-active" type="button" data-variant="classic" aria-pressed="true">
-            Classic 3×3
+            Classic
           </button>
           <button id="variant-infinity-btn" class="seg-btn" type="button" data-variant="infinity" aria-pressed="false">
-            Infinity 3×3
+            Infinity
           </button>
           <button id="variant-super-btn" class="seg-btn" type="button" data-variant="super" aria-pressed="false">
-            Super 9×9
+            Super
+          </button>
+          <button id="variant-duper-btn" class="seg-btn" type="button" data-variant="duper" aria-pressed="false" title="Super Duper 27×27">
+            Duper
           </button>
         </div>
 
@@ -173,6 +176,17 @@
         <span id="streak-badge" class="streak-badge" hidden aria-live="polite"></span>
       </div>
 
+      <section id="duper-hud" class="duper-hud" hidden aria-label="Super Duper sector navigator">
+        <div id="duper-minimap" class="duper-minimap" role="group" aria-label="3 by 3 Sector minimap"></div>
+        <div class="duper-hud-info">
+          <span id="duper-crumb-title" class="duper-crumb-title">Sector 5 · Center</span>
+          <span id="duper-crumb-sub" class="duper-crumb-sub">Play any mini-board</span>
+        </div>
+        <button id="duper-zoom-btn" class="duper-zoom-btn" type="button" aria-pressed="false">
+          Galaxy
+        </button>
+      </section>
+
       <section id="classic-board-stage" class="board-stage" data-variant="classic" aria-label="3 by 3 game board">
         <div id="board" class="board" role="grid" aria-label="Tic-Tac-Toe 3 by 3 board">
           <button class="cell" type="button" data-index="0" role="gridcell" aria-label="Row 1, Column 1, empty"></button>
@@ -194,6 +208,17 @@
         <div id="super-board" class="super-board" role="grid" aria-label="Super Tic-Tac-Toe 9 by 9 board"></div>
         <svg id="super-win-line-svg" class="win-line-svg super-win-line-svg" viewBox="0 0 300 300" aria-hidden="true">
           <line id="super-win-line" class="win-line" x1="0" y1="0" x2="0" y2="0" />
+        </svg>
+      </section>
+
+      <section id="duper-board-stage" class="board-stage super-board-stage duper-board-stage" hidden aria-label="Super Duper 27 by 27 game board">
+        <div id="duper-sector-board" class="super-board duper-sector-board" role="grid" aria-label="Active Sector 9 by 9 board"></div>
+        <div id="duper-overview" class="duper-overview" hidden role="grid" aria-label="3 by 3 Sectors Galaxy overview"></div>
+        <svg id="duper-sector-win-svg" class="win-line-svg super-win-line-svg" viewBox="0 0 300 300" aria-hidden="true">
+          <line id="duper-sector-win-line" class="win-line" x1="0" y1="0" x2="0" y2="0" />
+        </svg>
+        <svg id="duper-mega-win-svg" class="win-line-svg super-win-line-svg" viewBox="0 0 300 300" aria-hidden="true">
+          <line id="duper-mega-win-line" class="win-line" x1="0" y1="0" x2="0" y2="0" />
         </svg>
       </section>
 
@@ -306,6 +331,10 @@
         <section class="help-card">
           <h2 class="help-card-title">Super 9×9</h2>
           <p class="help-card-desc">The cell you play routes your opponent to that matching mini-board. Win 3 mini-boards in a row to claim the match. If sent to a finished board, play anywhere.</p>
+        </section>
+        <section class="help-card">
+          <h2 class="help-card-title">Super Duper 27×27 (729 Cells)</h2>
+          <p class="help-card-desc">Three nested levels: win 3 cells to claim a mini-board, 3 mini-boards to claim a Sector, and 3 Sectors in a row to win the Galaxy! Playing in mini-board M, cell C routes your opponent to Sector M, mini-board C. Tap the minimap or Galaxy button anytime to zoom out.</p>
         </section>
       </div>
     </div>
